@@ -1,0 +1,82 @@
+[
+  {
+    "feature": "TransactionAmt",
+    "mean_abs_shap": 0.3052634596824646
+  },
+  {
+    "feature": "C13",
+    "mean_abs_shap": 0.3017928898334503
+  },
+  {
+    "feature": "C1",
+    "mean_abs_shap": 0.25949832797050476
+  },
+  {
+    "feature": "card1",
+    "mean_abs_shap": 0.24459145963191986
+  },
+  {
+    "feature": "card6",
+    "mean_abs_shap": 0.22134731709957123
+  },
+  {
+    "feature": "card2",
+    "mean_abs_shap": 0.2004440426826477
+  },
+  {
+    "feature": "TransactionDT",
+    "mean_abs_shap": 0.1995241343975067
+  },
+  {
+    "feature": "C14",
+    "mean_abs_shap": 0.19688978791236877
+  },
+  {
+    "feature": "V70",
+    "mean_abs_shap": 0.17020125687122345
+  },
+  {
+    "feature": "V258",
+    "mean_abs_shap": 0.16730806231498718
+  },
+  {
+    "feature": "C11",
+    "mean_abs_shap": 0.1670554280281067
+  },
+  {
+    "feature": "addr1",
+    "mean_abs_shap": 0.16620858013629913
+  },
+  {
+    "feature": "P_emaildomain",
+    "mean_abs_shap": 0.14603617787361145
+  },
+  {
+    "feature": "tx_hour",
+    "mean_abs_shap": 0.1454639583826065
+  },
+  {
+    "feature": "D1",
+    "mean_abs_shap": 0.13009051978588104
+  },
+  {
+    "feature": "tx_day",
+    "mean_abs_shap": 0.12773264944553375
+  },
+  {
+    "feature": "D2",
+    "mean_abs_shap": 0.1224273294210434
+  },
+  {
+    "feature": "D15",
+    "mean_abs_shap": 0.11939949542284012
+  },
+  {
+    "feature": "V294",
+    "mean_abs_shap": 0.11693879961967468
+  },
+  {
+    "feature": "C2",
+    "mean_abs_shap": 0.1107693538069725
+  }
+]

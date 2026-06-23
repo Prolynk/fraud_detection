@@ -1,0 +1,25 @@
+# Keep the build context small and the image clean.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.gitignore
+
+# Data and experiment artifacts are not baked into the image.
+data/
+mlruns/
+mlartifacts/
+reports/
+notebooks/
+
+# Local secrets / IDE
+.kaggle/
+.env
+.idea/
+.vscode/
+
+# Docs and tests are not needed at runtime
+README.md
+tests/
+scripts/
