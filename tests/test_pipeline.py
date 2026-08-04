@@ -55,3 +55,20 @@ def test_transform_preserves_feature_order():
     fp.fit_transform(df, target="isFraud")
     out = fp.transform(df.drop(columns=["isFraud"]))
     assert list(out.columns) == fp.feature_names
+
+
+def test_cat_maps_exclude_categories_seen_only_in_held_out_fold():
+    """Regression test for the train/test leakage fix: fitting on a fold
+    that never saw a category must not leak that category into cat_maps."""
+    df = _synthetic_df(500)
+    df.loc[df.index[-10:], "ProductCD"] = "ONLY_IN_TEST"
+    train_df = df[df["ProductCD"] != "ONLY_IN_TEST"]
+    test_df = df[df["ProductCD"] == "ONLY_IN_TEST"]
+
+    fp = FeaturePipeline()
+    fp.fit_transform(train_df, target="isFraud")
+    assert "ONLY_IN_TEST" not in fp.cat_maps["ProductCD"]
+
+    out = fp.transform(test_df.drop(columns=["isFraud"]))
+    unknown_code = len(fp.cat_maps["ProductCD"])
+    assert (out["ProductCD"] == unknown_code).all()

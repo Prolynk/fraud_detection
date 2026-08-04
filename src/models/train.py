@@ -88,15 +88,23 @@ CONFIGS = [
 ]
 
 
-def split(X: pd.DataFrame, y: pd.Series):
-    X_trv, X_te, y_trv, y_te = train_test_split(
-        X, y, test_size=TEST_SIZE, stratify=y, random_state=RANDOM_STATE
+def split_raw(df: pd.DataFrame, target: str):
+    """Split the raw dataframe (pre-feature-engineering) so the pipeline is
+    fit on train only and valid/test stay genuinely held out."""
+    df_trv, df_te = train_test_split(
+        df, test_size=TEST_SIZE, stratify=df[target], random_state=RANDOM_STATE
     )
     rel_valid = VALID_SIZE / (1 - TEST_SIZE)
-    X_tr, X_va, y_tr, y_va = train_test_split(
-        X_trv, y_trv, test_size=rel_valid, stratify=y_trv, random_state=RANDOM_STATE
+    df_tr, df_va = train_test_split(
+        df_trv, test_size=rel_valid, stratify=df_trv[target], random_state=RANDOM_STATE
     )
-    return X_tr, X_va, X_te, y_tr, y_va, y_te
+    return df_tr, df_va, df_te
+
+
+def _transform_split(fp: FeaturePipeline, df: pd.DataFrame, target: str):
+    y = df[target].astype("int8")
+    X = fp.transform(df.drop(columns=[target]))
+    return X, y
 
 
 def evaluate(model, X, y) -> dict:
@@ -164,11 +172,13 @@ def main() -> None:
     mlflow.set_experiment(MLFLOW_EXPERIMENT)
 
     df = load_train(sample=args.sample)
-    fp = FeaturePipeline()
-    X, y = fp.fit_transform(df, target=TARGET_COL)
-    print(f"Feature matrix: {X.shape}, fraud rate = {y.mean():.4f}")
+    df_tr, df_va, df_te = split_raw(df, TARGET_COL)
 
-    X_tr, X_va, X_te, y_tr, y_va, y_te = split(X, y)
+    fp = FeaturePipeline()
+    X_tr, y_tr = fp.fit_transform(df_tr, target=TARGET_COL)
+    X_va, y_va = _transform_split(fp, df_va, TARGET_COL)
+    X_te, y_te = _transform_split(fp, df_te, TARGET_COL)
+    print(f"Feature matrix: {X_tr.shape}, fraud rate = {y_tr.mean():.4f}")
     print(f"Splits — train {len(X_tr):,}  valid {len(X_va):,}  test {len(X_te):,}")
 
     configs = CONFIGS
