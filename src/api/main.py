@@ -131,6 +131,8 @@ def explain(tx: Transaction) -> ExplainResponse:
         _EXPLAINER = shap.TreeExplainer(_MODEL)
     sv_raw = _EXPLAINER.shap_values(X)
     sv = sv_raw.values if hasattr(sv_raw, "values") else sv_raw
+    if isinstance(sv, list):
+        sv = sv[-1]
     sv = sv[0]
     order = np.argsort(np.abs(sv))[::-1][:10]
     contributions = []
@@ -149,6 +151,6 @@ def explain(tx: Transaction) -> ExplainResponse:
         is_fraud=proba >= tx.threshold,
         threshold=tx.threshold,
         latency_ms=latency_ms,
-        base_value=float(_EXPLAINER.expected_value),
+        base_value=float(np.ravel(_EXPLAINER.expected_value)[0]),
         top_contributions=contributions,
     )

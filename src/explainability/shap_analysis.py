@@ -43,6 +43,8 @@ def explain(sample_size: int = 5000, top_k: int = 20) -> None:
     explainer = shap.TreeExplainer(model)
     sv_raw = explainer.shap_values(sample)
     shap_values = sv_raw.values if hasattr(sv_raw, "values") else sv_raw
+    if isinstance(shap_values, list):
+        shap_values = shap_values[-1]
 
     mean_abs = np.abs(shap_values).mean(axis=0)
     order = np.argsort(mean_abs)[::-1][:top_k]
@@ -83,11 +85,13 @@ def explain_one(features: dict) -> dict:
     explainer = shap.TreeExplainer(model)
     sv_raw = explainer.shap_values(X)
     sv_arr = sv_raw.values if hasattr(sv_raw, "values") else sv_raw
+    if isinstance(sv_arr, list):
+        sv_arr = sv_arr[-1]
     sv = sv_arr[0]
 
     order = np.argsort(np.abs(sv))[::-1][:10]
     return {
-        "base_value": float(explainer.expected_value),
+        "base_value": float(np.ravel(explainer.expected_value)[0]),
         "top_contributions": [
             {
                 "feature": fp.feature_names[i],
