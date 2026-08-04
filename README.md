@@ -50,6 +50,14 @@ tests/test_pipeline.py         Feature-pipeline sanity tests
 Five XGBoost configurations trained on 413K transactions and evaluated on a held-out
 118K test split (stratified, ~3.5% fraud). Ranked by validation ROC-AUC:
 
+**Data & evaluation:** these numbers come from the real Kaggle IEEE-CIS
+`train_transaction`/`train_identity` data (not the synthetic offline stand-in). The
+train/valid/test split is random and stratified on the label, not time-based, even
+though the underlying fraud task is temporal (`TransactionDT` is a real clock).
+A time-based split — train on earlier transactions, test on later ones — is the more
+realistic evaluation and would likely score lower, since it can't rely on future
+transactions' derived features to help characterize the past.
+
 | Config | Valid AUC | Test AUC | Test PR-AUC | Test F1 |
 |---|---|---|---|---|
 | **wide-trees** (best) | **0.9622** | **0.9665** | **0.8144** | 0.7359 |
