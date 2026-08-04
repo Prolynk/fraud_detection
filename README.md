@@ -16,7 +16,7 @@ dataset (~590,540 transactions, ~3.5% fraud).
 |---|---|
 | Tabular data, strong class imbalance | XGBoost with `scale_pos_weight`; evaluate on PR-AUC, not accuracy |
 | Heavy, structured missingness (V/D/identity columns) | Keep NaN — XGBoost splits on missingness natively, no imputation |
-| Real-time inference | FastAPI (async) + a pre-loaded in-memory model; latency benchmarked |
+| Real-time inference | FastAPI with sync handlers + a pre-loaded in-memory model; latency benchmarked |
 | Analyst trust / explainability | SHAP per-prediction contributions returned by the API |
 | Reproducibility | MLflow logs params, metrics, and model artifacts for every run |
 | Deploy anywhere | Single Docker image, non-root, with a healthcheck |
@@ -118,6 +118,11 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -
 
 Unknown feature keys are ignored and missing keys become NaN, so the endpoint accepts
 partial transaction records.
+
+`/predict` and `/explain` are plain sync `def` handlers, not `async def`. FastAPI runs
+sync handlers in a threadpool, which is the right choice here: inference is CPU-bound
+(XGBoost + SHAP), so there's no I/O to `await` and `async def` would just serialize
+requests onto the single event loop thread instead of spreading them across the pool.
 
 ## Docker
 
