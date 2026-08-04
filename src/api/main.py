@@ -102,7 +102,7 @@ def _predict_proba(X: pd.DataFrame) -> float:
 
 @app.get("/health")
 def health() -> dict:
-    ready = (MODELS_DIR / "best_model.json").exists()
+    ready = _MODEL is not None and _PIPELINE is not None
     return {"status": "ok", "model_ready": ready}
 
 
