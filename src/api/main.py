@@ -89,7 +89,8 @@ def _load_artifacts() -> None:
 
 
 def _vectorize(features: dict) -> pd.DataFrame:
-    _load_artifacts()
+    if _PIPELINE is None:
+        raise HTTPException(503, "Model artifacts missing — run training first.")
     row = pd.DataFrame([features])
     return _PIPELINE.transform(row)
 
