@@ -1,9 +1,11 @@
 {
   "name": "wide-trees",
-  "run_id": "8548c084c49946c8af3ba943567b0546",
-  "valid_auc": 0.9621973454644855,
-  "test_auc": 0.9664873977748103,
-  "test_pr_auc": 0.8143560661582583,
+  "run_id": "1a152e73907a4535bb105fb80283db97",
+  "valid_auc": 0.962857238809332,
+  "test_auc": 0.9667193720612407,
+  "test_pr_auc": 0.8216486089477117,
+  "test_f1": 0.7783050847457628,
+  "operating_threshold": 0.7100000000000001,
   "feature_names": [
     "TransactionDT",
     "TransactionAmt",

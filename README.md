@@ -60,15 +60,17 @@ transactions' derived features to help characterize the past.
 
 | Config | Valid AUC | Test AUC | Test PR-AUC | Test F1 |
 |---|---|---|---|---|
-| **wide-trees** (best) | **0.9622** | **0.9665** | **0.8144** | 0.7359 |
-| deeper | 0.9601 | 0.9614 | 0.7779 | 0.5982 |
-| regularised | 0.9592 | 0.9607 | 0.7653 | 0.5563 |
-| baseline | 0.9531 | 0.9543 | 0.7344 | 0.4898 |
-| fast-shallow | 0.9370 | 0.9363 | 0.6510 | 0.3827 |
+| **wide-trees** (best) | **0.9629** | **0.9667** | **0.8216** | 0.7783 |
+| deeper | 0.9589 | 0.9614 | 0.7772 | 0.7334 |
+| regularised | 0.9576 | 0.9602 | 0.7646 | 0.7192 |
+| baseline | 0.9533 | 0.9544 | 0.7362 | 0.6915 |
+| fast-shallow | 0.9361 | 0.9359 | 0.6506 | 0.6198 |
 
 Best model (`wide-trees`) is serialized to `models/best_model.json`. On the heavily
-imbalanced test set it reaches **0.966 ROC-AUC** and **0.814 PR-AUC** (vs. a 0.035
-no-skill baseline for PR-AUC).
+imbalanced test set it reaches **0.967 ROC-AUC** and **0.822 PR-AUC** (vs. a 0.035
+no-skill baseline for PR-AUC). **Operating threshold = 0.71**, chosen by maximizing F1
+on the validation fold (not the default 0.5 — `scale_pos_weight` shifts the probability
+scale, so a fixed 0.5 cutoff mostly measures miscalibration rather than model quality).
 
 **Top fraud signals** (mean \|SHAP\|, from `reports/shap_summary.png`): `TransactionAmt`,
 `C13`, `C1`, `card1`, `card6`, `card2`, `TransactionDT`, `C14` — transaction amount,
