@@ -8,6 +8,7 @@ Outputs:
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -22,6 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from config import MODELS_DIR, REPORTS_DIR, TARGET_COL
 from src.data.load_data import load_train
 from src.features.feature_engineering import FeaturePipeline
+
+logger = logging.getLogger(__name__)
 
 
 def explain(sample_size: int = 5000, top_k: int = 20) -> None:
@@ -54,9 +57,9 @@ def explain(sample_size: int = 5000, top_k: int = 20) -> None:
     ]
     with open(REPORTS_DIR / "top_features.json", "w") as f:
         json.dump(top, f, indent=2)
-    print(f"Top {top_k} fraud signals:")
+    logger.info("Top %d fraud signals:", top_k)
     for row in top:
-        print(f"  {row['feature']:30s}  {row['mean_abs_shap']:.4f}")
+        logger.info("  %-30s  %.4f", row["feature"], row["mean_abs_shap"])
 
     plt.figure()
     shap.summary_plot(shap_values, sample, max_display=top_k, show=False)
@@ -70,7 +73,7 @@ def explain(sample_size: int = 5000, top_k: int = 20) -> None:
     plt.tight_layout()
     plt.savefig(REPORTS_DIR / "shap_bar.png", dpi=120, bbox_inches="tight")
     plt.close()
-    print(f"Saved SHAP plots to {REPORTS_DIR}")
+    logger.info("Saved SHAP plots to %s", REPORTS_DIR)
 
 
 def explain_one(features: dict) -> dict:
@@ -104,4 +107,5 @@ def explain_one(features: dict) -> dict:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     explain()

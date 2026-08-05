@@ -5,6 +5,7 @@ merged on TransactionID. Identity is sparse — left join keeps every transactio
 """
 from __future__ import annotations
 
+import logging
 import os
 import sys
 import zipfile
@@ -15,12 +16,14 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from config import DATA_RAW, KAGGLE_COMPETITION, TARGET_COL
 
+logger = logging.getLogger(__name__)
+
 
 def download_kaggle() -> None:
     DATA_RAW.mkdir(parents=True, exist_ok=True)
     train_tx = DATA_RAW / "train_transaction.csv"
     if train_tx.exists():
-        print(f"Dataset already present at {DATA_RAW}")
+        logger.info("Dataset already present at %s", DATA_RAW)
         return
 
     try:
@@ -33,7 +36,7 @@ def download_kaggle() -> None:
 
     api = KaggleApi()
     api.authenticate()
-    print(f"Downloading {KAGGLE_COMPETITION} ...")
+    logger.info("Downloading %s ...", KAGGLE_COMPETITION)
     api.competition_download_files(KAGGLE_COMPETITION, path=str(DATA_RAW))
 
     zip_path = DATA_RAW / f"{KAGGLE_COMPETITION}.zip"
@@ -41,7 +44,7 @@ def download_kaggle() -> None:
         with zipfile.ZipFile(zip_path) as zf:
             zf.extractall(DATA_RAW)
         zip_path.unlink()
-    print("Download complete.")
+    logger.info("Download complete.")
 
 
 def _maybe_generate_synthetic(tx_path: Path) -> None:
@@ -54,10 +57,10 @@ def _maybe_generate_synthetic(tx_path: Path) -> None:
     from src.data.synthetic import generate_synthetic_ieee
 
     DATA_RAW.mkdir(parents=True, exist_ok=True)
-    print("FRAUD_USE_SYNTHETIC=1 -> generating synthetic IEEE-CIS stand-in ...")
+    logger.info("FRAUD_USE_SYNTHETIC=1 -> generating synthetic IEEE-CIS stand-in ...")
     df = generate_synthetic_ieee()
     df.to_csv(tx_path, index=False)
-    print(f"Wrote synthetic dataset: {tx_path} ({len(df):,} rows, {df.shape[1]} cols)")
+    logger.info("Wrote synthetic dataset: %s (%s rows, %s cols)", tx_path, f"{len(df):,}", df.shape[1])
 
 
 def load_train(sample: int | None = None) -> pd.DataFrame:
@@ -88,14 +91,15 @@ def load_train(sample: int | None = None) -> pd.DataFrame:
     if sample is not None and sample < len(df):
         df = df.sample(n=sample, random_state=42).reset_index(drop=True)
 
-    print(
-        f"Loaded {len(df):,} rows, {df.shape[1]} cols, "
-        f"fraud rate = {df[TARGET_COL].mean():.4f}"
+    logger.info(
+        "Loaded %s rows, %s cols, fraud rate = %.4f",
+        f"{len(df):,}", df.shape[1], df[TARGET_COL].mean(),
     )
     return df
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     download_kaggle()
     df = load_train(sample=10_000)
-    print(df.head())
+    logger.info("\n%s", df.head())

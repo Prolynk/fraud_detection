@@ -7,6 +7,7 @@ Endpoints:
 """
 from __future__ import annotations
 
+import logging
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -22,6 +23,9 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from config import MODELS_DIR
 from src.features.feature_engineering import FeaturePipeline
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger(__name__)
 
 
 class Transaction(BaseModel):
@@ -65,9 +69,9 @@ _EXPLAINER = None
 async def lifespan(app: FastAPI):
     try:
         _load_artifacts()
-        print("Model + pipeline loaded.")
+        logger.info("Model + pipeline loaded.")
     except HTTPException as exc:
-        print(f"Startup warning: {exc.detail}")
+        logger.warning("Startup warning: %s", exc.detail)
     yield
 
 

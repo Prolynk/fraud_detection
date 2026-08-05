@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 import time
 from pathlib import Path
@@ -35,6 +36,8 @@ from config import (
 )
 from src.data.load_data import load_train
 from src.features.feature_engineering import FeaturePipeline
+
+logger = logging.getLogger(__name__)
 
 
 CONFIGS = [
@@ -196,8 +199,8 @@ def main() -> None:
     X_tr, y_tr = fp.fit_transform(df_tr, target=TARGET_COL)
     X_va, y_va = _transform_split(fp, df_va, TARGET_COL)
     X_te, y_te = _transform_split(fp, df_te, TARGET_COL)
-    print(f"Feature matrix: {X_tr.shape}, fraud rate = {y_tr.mean():.4f}")
-    print(f"Splits — train {len(X_tr):,}  valid {len(X_va):,}  test {len(X_te):,}")
+    logger.info("Feature matrix: %s, fraud rate = %.4f", X_tr.shape, y_tr.mean())
+    logger.info("Splits — train %s  valid %s  test %s", f"{len(X_tr):,}", f"{len(X_va):,}", f"{len(X_te):,}")
 
     configs = CONFIGS
     if args.configs:
@@ -205,18 +208,19 @@ def main() -> None:
 
     results = []
     for cfg in configs:
-        print(f"\n=== Training {cfg['name']} ===")
+        logger.info("=== Training %s ===", cfg["name"])
         results.append(train_one(cfg, X_tr, y_tr, X_va, y_va, X_te, y_te))
 
     results_df = pd.DataFrame(
         [{k: v for k, v in r.items() if k != "model"} for r in results]
     ).sort_values("valid_auc", ascending=False)
-    print("\nResults:")
-    print(results_df.to_string(index=False))
+    logger.info("Results:\n%s", results_df.to_string(index=False))
 
     best = max(results, key=lambda r: r["valid_auc"])
-    print(f"\nBest: {best['name']}  valid_auc={best['valid_auc']:.4f}  "
-          f"test_auc={best['test_auc']:.4f}  threshold={best['threshold']:.2f}")
+    logger.info(
+        "Best: %s  valid_auc=%.4f  test_auc=%.4f  threshold=%.2f",
+        best["name"], best["valid_auc"], best["test_auc"], best["threshold"],
+    )
 
     best["model"].save_model(str(MODELS_DIR / "best_model.json"))
     fp.save(MODELS_DIR / "feature_pipeline.joblib")
@@ -235,8 +239,9 @@ def main() -> None:
             f,
             indent=2,
         )
-    print(f"Saved best model + pipeline to {MODELS_DIR}")
+    logger.info("Saved best model + pipeline to %s", MODELS_DIR)
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()
