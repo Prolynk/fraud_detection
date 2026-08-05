@@ -194,11 +194,15 @@ def main() -> None:
 
     df = load_train(sample=args.sample)
     df_tr, df_va, df_te = split_raw(df, TARGET_COL)
+    del df  # the three splits are independent copies; the original is dead weight
 
     fp = FeaturePipeline()
     X_tr, y_tr = fp.fit_transform(df_tr, target=TARGET_COL)
+    del df_tr
     X_va, y_va = _transform_split(fp, df_va, TARGET_COL)
+    del df_va
     X_te, y_te = _transform_split(fp, df_te, TARGET_COL)
+    del df_te
     logger.info("Feature matrix: %s, fraud rate = %.4f", X_tr.shape, y_tr.mean())
     logger.info("Splits — train %s  valid %s  test %s", f"{len(X_tr):,}", f"{len(X_va):,}", f"{len(X_te):,}")
 
