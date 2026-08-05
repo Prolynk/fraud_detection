@@ -107,9 +107,22 @@ def _transform_split(fp: FeaturePipeline, df: pd.DataFrame, target: str):
     return X, y
 
 
-def evaluate(model, X, y) -> dict:
+def select_threshold(y_va: pd.Series, proba_va: np.ndarray) -> float:
+    """Pick the decision threshold that maximizes F1 on the validation fold.
+
+    `scale_pos_weight` shifts the probability scale, so a fixed 0.5 cutoff
+    mostly measures miscalibration rather than model quality. Scanning
+    thresholds on validation (never on test) picks an operating point that
+    reflects the model's actual precision/recall trade-off.
+    """
+    thresholds = np.linspace(0.01, 0.99, 99)
+    f1s = [f1_score(y_va, (proba_va >= t).astype(int)) for t in thresholds]
+    return float(thresholds[int(np.argmax(f1s))])
+
+
+def evaluate(model, X, y, threshold: float = 0.5) -> dict:
     proba = model.predict_proba(X)[:, 1]
-    pred = (proba >= 0.5).astype(int)
+    pred = (proba >= threshold).astype(int)
     return {
         "auc": float(roc_auc_score(y, proba)),
         "pr_auc": float(average_precision_score(y, proba)),
@@ -141,8 +154,12 @@ def train_one(config: dict, X_tr, y_tr, X_va, y_va, X_te, y_te) -> dict:
         model.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], verbose=False)
         train_secs = time.time() - t0
 
-        valid_metrics = {f"valid_{k}": v for k, v in evaluate(model, X_va, y_va).items()}
-        test_metrics = {f"test_{k}": v for k, v in evaluate(model, X_te, y_te).items()}
+        proba_va = model.predict_proba(X_va)[:, 1]
+        threshold = select_threshold(y_va, proba_va)
+
+        valid_metrics = {f"valid_{k}": v for k, v in evaluate(model, X_va, y_va, threshold).items()}
+        test_metrics = {f"test_{k}": v for k, v in evaluate(model, X_te, y_te, threshold).items()}
+        mlflow.log_metric("operating_threshold", threshold)
         mlflow.log_metrics({**valid_metrics, **test_metrics, "train_secs": train_secs})
 
         mlflow.xgboost.log_model(model.get_booster(), artifact_path="model")
@@ -152,6 +169,7 @@ def train_one(config: dict, X_tr, y_tr, X_va, y_va, X_te, y_te) -> dict:
         "run_id": run_id,
         "name": config["name"],
         "model": model,
+        "threshold": threshold,
         **valid_metrics,
         **test_metrics,
         "train_secs": train_secs,
@@ -198,7 +216,7 @@ def main() -> None:
 
     best = max(results, key=lambda r: r["valid_auc"])
     print(f"\nBest: {best['name']}  valid_auc={best['valid_auc']:.4f}  "
-          f"test_auc={best['test_auc']:.4f}")
+          f"test_auc={best['test_auc']:.4f}  threshold={best['threshold']:.2f}")
 
     best["model"].save_model(str(MODELS_DIR / "best_model.json"))
     fp.save(MODELS_DIR / "feature_pipeline.joblib")
@@ -210,6 +228,8 @@ def main() -> None:
                 "valid_auc": best["valid_auc"],
                 "test_auc": best["test_auc"],
                 "test_pr_auc": best["test_pr_auc"],
+                "test_f1": best["test_f1"],
+                "operating_threshold": best["threshold"],
                 "feature_names": fp.feature_names,
             },
             f,
