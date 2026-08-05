@@ -62,9 +62,11 @@ class FeaturePipeline:
         X = df.drop(columns=drop, errors="ignore")
         X = self._add_time_features(X)
         X = self._encode_categoricals(X, fit=False)
-        for col in self.feature_names:
-            if col not in X.columns:
-                X[col] = np.nan
+        missing = [c for c in self.feature_names if c not in X.columns]
+        if missing:
+            X = pd.concat(
+                [X, pd.DataFrame(np.nan, index=X.index, columns=missing)], axis=1
+            )
         return X[self.feature_names]
 
     def save(self, path: Path) -> None:

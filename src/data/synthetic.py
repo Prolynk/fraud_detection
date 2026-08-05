@@ -77,18 +77,18 @@ def generate_synthetic_ieee(n_rows: int = 590_000,
     is_fraud = (rng.random(n) < fraud_rate).astype(np.int8)
     fraud_mask = is_fraud == 1
 
-    df = pd.DataFrame()
-    df["TransactionID"] = np.arange(2_987_000, 2_987_000 + n, dtype=np.int64)
+    data: dict[str, np.ndarray] = {}
+    data["TransactionID"] = np.arange(2_987_000, 2_987_000 + n, dtype=np.int64)
 
     # ---------- TransactionDT (seconds since arbitrary epoch) ----------
     # Spans ~6 months like the real data
-    df["TransactionDT"] = rng.integers(86_400, 86_400 + 182 * 86_400, size=n).astype(np.int32)
+    data["TransactionDT"] = rng.integers(86_400, 86_400 + 182 * 86_400, size=n).astype(np.int32)
 
     # ---------- TransactionAmt: fraud skews to round/larger amounts ----------
     base_amt = rng.lognormal(mean=4.0, sigma=1.1, size=n)
     fraud_bump = rng.lognormal(mean=4.8, sigma=1.3, size=n)
     amt = np.where(fraud_mask, fraud_bump, base_amt).astype(np.float32)
-    df["TransactionAmt"] = np.round(amt, 3)
+    data["TransactionAmt"] = np.round(amt, 3)
 
     # ---------- ProductCD: fraud over-represented in 'C' and 'H' ----------
     legit_p = [0.74, 0.06, 0.06, 0.10, 0.04]
@@ -96,26 +96,26 @@ def generate_synthetic_ieee(n_rows: int = 590_000,
     pcd = np.empty(n, dtype=object)
     pcd[~fraud_mask] = rng.choice(PRODUCT_CDS, size=(~fraud_mask).sum(), p=legit_p)
     pcd[fraud_mask] = rng.choice(PRODUCT_CDS, size=fraud_mask.sum(), p=fraud_p)
-    df["ProductCD"] = pcd
+    data["ProductCD"] = pcd
 
     # ---------- card1-card6 ----------
-    df["card1"] = rng.integers(1000, 18500, size=n, dtype=np.int32)
-    df["card2"] = _inject_nans(rng.integers(100, 600, size=n).astype(np.float32),
+    data["card1"] = rng.integers(1000, 18500, size=n, dtype=np.int32)
+    data["card2"] = _inject_nans(rng.integers(100, 600, size=n).astype(np.float32),
                                 rate=0.015, rng=rng)
-    df["card3"] = _inject_nans(rng.choice([150.0, 185.0], size=n,
+    data["card3"] = _inject_nans(rng.choice([150.0, 185.0], size=n,
                                            p=[0.88, 0.12]).astype(np.float32),
                                 rate=0.003, rng=rng)
-    df["card4"] = _choice_with_nan(CARD4, n, rng, nan_rate=0.003,
+    data["card4"] = _choice_with_nan(CARD4, n, rng, nan_rate=0.003,
                                     p=[0.65, 0.30, 0.03, 0.02])
-    df["card5"] = _inject_nans(rng.integers(100, 240, size=n).astype(np.float32),
+    data["card5"] = _inject_nans(rng.integers(100, 240, size=n).astype(np.float32),
                                 rate=0.007, rng=rng)
-    df["card6"] = _choice_with_nan(CARD6, n, rng, nan_rate=0.003,
+    data["card6"] = _choice_with_nan(CARD6, n, rng, nan_rate=0.003,
                                     p=[0.55, 0.44, 0.005, 0.005])
 
     # ---------- addr ----------
-    df["addr1"] = _inject_nans(rng.integers(100, 540, size=n).astype(np.float32),
+    data["addr1"] = _inject_nans(rng.integers(100, 540, size=n).astype(np.float32),
                                 rate=0.11, rng=rng)
-    df["addr2"] = _inject_nans(rng.choice([87.0, 60.0, 96.0], size=n,
+    data["addr2"] = _inject_nans(rng.choice([87.0, 60.0, 96.0], size=n,
                                            p=[0.95, 0.03, 0.02]).astype(np.float32),
                                 rate=0.11, rng=rng)
 
@@ -129,11 +129,11 @@ def generate_synthetic_ieee(n_rows: int = 590_000,
     pe[fraud_mask] = rng.choice(EMAIL_DOMAINS, size=fraud_mask.sum(), p=fraud_email_p)
     nan_mask = rng.random(n) < 0.16
     pe[nan_mask] = np.nan
-    df["P_emaildomain"] = pe
+    data["P_emaildomain"] = pe
 
     re_arr = rng.choice(EMAIL_DOMAINS, size=n, p=legit_email_p).astype(object)
     re_arr[rng.random(n) < 0.76] = np.nan  # R_emaildomain is mostly missing
-    df["R_emaildomain"] = re_arr
+    data["R_emaildomain"] = re_arr
 
     # ---------- M1-M9 (T/F/NA) ----------
     for i in range(1, 10):
@@ -152,7 +152,7 @@ def generate_synthetic_ieee(n_rows: int = 590_000,
         nan_mask = rng.random(n) < nan_rate
         vals = vals.astype(object)
         vals[nan_mask] = np.nan
-        df[col] = vals
+        data[col] = vals
 
     # ---------- C1-C14: counts (numeric). Fraud rows have inflated counts on a subset ----------
     for i in range(1, 15):
@@ -160,7 +160,7 @@ def generate_synthetic_ieee(n_rows: int = 590_000,
         if i in (1, 2, 6, 11, 13, 14):
             bump = rng.negative_binomial(6, 0.25, size=n).astype(np.float32)
             base = np.where(fraud_mask, base + bump, base)
-        df[f"C{i}"] = base
+        data[f"C{i}"] = base
 
     # ---------- D1-D15: time deltas with high NaN. Fraud has tighter D1/D2/D15 ----------
     for i in range(1, 16):
@@ -173,7 +173,7 @@ def generate_synthetic_ieee(n_rows: int = 590_000,
             arr = np.where(fraud_mask, fraud, legit)
         else:
             arr = legit
-        df[f"D{i}"] = _inject_nans(arr, rate=nan_rate, rng=rng)
+        data[f"D{i}"] = _inject_nans(arr, rate=nan_rate, rng=rng)
 
     # ---------- V1-V100 (anonymized numerics, heavy NaN) ----------
     # Pick a handful of "informative" V columns whose mean shifts for fraud
@@ -186,16 +186,18 @@ def generate_synthetic_ieee(n_rows: int = 590_000,
             arr = np.where(fraud_mask, fraud, legit)
         else:
             arr = rng.normal(0.0, 1.0, size=n).astype(np.float32)
-        df[f"V{i}"] = _inject_nans(arr, rate=nan_rate, rng=rng)
+        data[f"V{i}"] = _inject_nans(arr, rate=nan_rate, rng=rng)
 
     # ---------- Identity features (sparse — present in ~25% of rows) ----------
     id_present = rng.random(n) < 0.25
 
-    df["DeviceType"] = _choice_with_nan(DEVICE_TYPES, n, rng, nan_rate=0.0,
-                                          p=[0.6, 0.4])
-    df.loc[~id_present, "DeviceType"] = np.nan
-    df["DeviceInfo"] = _choice_with_nan(DEVICE_INFOS, n, rng, nan_rate=0.0)
-    df.loc[~id_present, "DeviceInfo"] = np.nan
+    device_type = _choice_with_nan(DEVICE_TYPES, n, rng, nan_rate=0.0,
+                                    p=[0.6, 0.4]).astype(object)
+    device_type[~id_present] = np.nan
+    data["DeviceType"] = device_type
+    device_info = _choice_with_nan(DEVICE_INFOS, n, rng, nan_rate=0.0).astype(object)
+    device_info[~id_present] = np.nan
+    data["DeviceInfo"] = device_info
 
     for i in range(12, 39):
         col = f"id_{i:02d}"
@@ -213,14 +215,18 @@ def generate_synthetic_ieee(n_rows: int = 590_000,
                 vals = rng.choice(["T", "F"], size=n, p=[0.5, 0.5])
             vals = vals.astype(object)
             vals[~id_present] = np.nan
-            df[col] = vals
+            data[col] = vals
         else:
             arr = rng.normal(0, 1, size=n).astype(np.float32)
             arr[~id_present] = np.nan
-            df[col] = arr
+            data[col] = arr
 
     # ---------- target last so it stays an int column ----------
-    df["isFraud"] = is_fraud
+    data["isFraud"] = is_fraud
+
+    # Single DataFrame construction from all columns at once avoids the
+    # per-column-insert fragmentation that repeated `df[col] = ...` causes.
+    df = pd.DataFrame(data)
 
     # Reorder so isFraud is near the front like the real file
     cols = df.columns.tolist()
