@@ -150,3 +150,7 @@ pytest -q
 ## Tech stack
 
 Python 3.12 · XGBoost · scikit-learn · pandas/NumPy · SHAP · MLflow · FastAPI · Docker
+
+## License
+
+[MIT](LICENSE)
